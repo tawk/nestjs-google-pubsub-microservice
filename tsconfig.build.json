@@ -1,0 +1,15 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "./lib",
+    "outDir": "./dist",
+    "types": ["node"]
+  },
+  "include": ["lib/**/*.ts"],
+  "exclude": [
+    "node_modules",
+    "dist",
+    "lib/**/*.spec.ts",
+    "lib/gc-pubsub.timeout.controller.ts"
+  ]
+}

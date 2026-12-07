@@ -19,10 +19,9 @@ describe('GCPubSubClient', () => {
 
   beforeEach(() => {
     sandbox = sinon.createSandbox();
-    Object.defineProperty(global, 'performance', {
-      writable: true,
+    clock = sandbox.useFakeTimers({
+      toFake: ['Date', 'setTimeout', 'clearTimeout'],
     });
-    clock = sandbox.useFakeTimers();
   });
 
   afterEach(() => {
@@ -40,7 +39,9 @@ describe('GCPubSubClient', () => {
           try {
             client['client'] = null;
             await client.connect();
-          } catch {}
+          } catch {
+            // only the calls connect() makes are under test here
+          }
         });
 
         it('should call "createClient" once', async () => {
@@ -249,7 +250,9 @@ describe('GCPubSubClient', () => {
           try {
             client['client'] = null;
             await client.connect();
-          } catch {}
+          } catch {
+            // only the calls connect() makes are under test here
+          }
         });
 
         it('should call "createClient" once', () => {
@@ -294,7 +297,9 @@ describe('GCPubSubClient', () => {
         try {
           client['client'] = pubsub;
           await client.connect();
-        } catch {}
+        } catch {
+          // only the calls connect() makes are under test here
+        }
       });
 
       it('should not call "createClient"', async () => {
@@ -364,7 +369,6 @@ describe('GCPubSubClient', () => {
         );
         done();
       });
-      // eslint-disable-next-line @typescript-eslint/no-empty-function
       client['publish'](msg, () => {});
     });
 
@@ -396,6 +400,32 @@ describe('GCPubSubClient', () => {
       });
     });
 
+    it('should report the error without resuming when the publish fails after close', (done) => {
+      const publishError = new Error('publish failed');
+      let failPublish: (err: Error) => void = () => {};
+      topicMock.publishMessage = sinon.stub().returns(
+        new Promise((_resolve, reject) => {
+          failPublish = reject;
+        }),
+      );
+      const message = {
+        data: new GCPubSubMessageBuilder('data').setOrderingKey('asdf').build(),
+        pattern: 'test',
+      };
+
+      client['publish'](message, (packet) => {
+        expect(packet.err).to.equal(publishError);
+        expect(topicMock.resumePublishing.called).to.be.false;
+        done();
+      });
+
+      setImmediate(() => {
+        expect(topicMock.publishMessage.calledOnce).to.be.true;
+        client['topic'] = null;
+        failPublish(publishError);
+      });
+    });
+
     it('should send message to a proper topic', (done) => {
       topicMock.publishMessage = sinon.stub().callsFake(async () => {
         const message = topicMock.publishMessage.getCall(0).args[0];
@@ -409,7 +439,6 @@ describe('GCPubSubClient', () => {
         done();
       });
 
-      // eslint-disable-next-line @typescript-eslint/no-empty-function
       client['publish'](msg, (): any => {});
     });
 

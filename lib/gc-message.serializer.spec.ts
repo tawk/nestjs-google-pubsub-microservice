@@ -6,7 +6,7 @@ import {
   GCPubSubResponseSerializer,
 } from './gc-message.serializer';
 import { SinonSandbox, SinonStub } from 'sinon';
-import sinon = require('sinon');
+import * as sinon from 'sinon';
 
 describe('GCPubSubMessageSerializer', () => {
   const serializer: GCPubSubMessageSerializer = new GCPubSubMessageSerializer();

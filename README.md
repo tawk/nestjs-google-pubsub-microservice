@@ -16,11 +16,11 @@ Pub/Sub offers durable message storage and real-time message delivery with high 
 
 #### Installation
 
-To start building Pub/Sub-based microservices, first install the required packages:
-
 ```bash
-$ npm i --save @google-cloud/pubsub nestjs-google-pubsub-microservice
+$ npm i --save @tawk.to/nestjs-google-pubsub-microservice
 ```
+
+The package major follows the NestJS major: 11.x runs on NestJS 11. It needs Node 20.19 or later, and brings its own `@google-cloud/pubsub` 5.
 
 #### Overview
 

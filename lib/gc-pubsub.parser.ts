@@ -5,6 +5,7 @@ export interface IGCPubSubParser<TPayload = any> {
 }
 
 export class GCPubSubParser implements IGCPubSubParser<Message> {
+  // eslint-disable-next-line class-methods-use-this -- implements IGCPubSubParser
   parse(payload: Message): Promise<any> | any {
     return JSON.parse(payload.data.toString());
   }

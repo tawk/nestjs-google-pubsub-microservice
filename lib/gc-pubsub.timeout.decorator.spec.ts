@@ -3,7 +3,7 @@ import { INestApplication } from '@nestjs/common';
 import { TimeoutInterceptor } from './gc-pubsub.timeout.decorator';
 import { Test } from '@nestjs/testing';
 import { GCPubSubTimeoutController } from './gc-pubsub.timeout.controller';
-import * as request from 'supertest';
+import request from 'supertest';
 
 describe('TimeoutInterceptor', () => {
   let server: any;

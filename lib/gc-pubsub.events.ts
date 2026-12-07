@@ -1,4 +1,4 @@
-import { StatusError } from '@google-cloud/pubsub/build/src/message-stream';
+import { StatusError } from '@google-cloud/pubsub';
 
 type VoidCallback = () => void;
 type OnErrorCallback = (error: StatusError) => void;

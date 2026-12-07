@@ -5,7 +5,7 @@ import {
   getGCPubSubClientToken,
 } from '../../lib';
 import { Test } from '@nestjs/testing';
-import * as request from 'supertest';
+import request from 'supertest';
 
 import { GCPubSubTestModule } from '../src/gc-pubsub-test.module';
 
@@ -48,7 +48,7 @@ describe('GCPubSub with Message Builder', () => {
     await app.close();
   });
   it('should return the data', async () => {
-    const response = await request(server).get('/data').expect(200, 'Hello');
+    await request(server).get('/data').expect(200, 'Hello');
   });
   it('should return the attributes', async () => {
     const response = await request(server).get('/attributes').expect(200);
@@ -56,9 +56,7 @@ describe('GCPubSub with Message Builder', () => {
     expect(response.body.test).toEqual('test');
   });
   it('should return the ordering key', async () => {
-    const response = await request(server)
-      .get('/ordering-key')
-      .expect(200, 'test1');
+    await request(server).get('/ordering-key').expect(200, 'test1');
   });
   describe('Multiple Clients', () => {
     it('should send and receive datafrom client one but not from client two', async () => {
@@ -71,7 +69,7 @@ describe('GCPubSub with Message Builder', () => {
   });
   describe('Timeout', () => {
     it('should timeout the request and send a timeout response', async () => {
-      const response = await request(server).get('/timeout').expect(408);
+      await request(server).get('/timeout').expect(408);
     });
   });
   describe('Delete Subscription on Shutdown', () => {

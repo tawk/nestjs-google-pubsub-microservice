@@ -30,7 +30,7 @@ describe('GCPubSubModule', () => {
       expect(dynamicModule.module).to.be.equal(GCPubSubClientModule);
     });
     it('should return a provider array', () =>
-      dynamicModule.providers.forEach((provider, index) => {
+      dynamicModule.providers!.forEach((provider, index) => {
         expect((provider as ValueProvider).provide).to.equal(
           getGCPubSubClientToken(moduleConfigs[index].name),
         );
@@ -71,7 +71,7 @@ describe('GCPubSubModule', () => {
         expect(dynamicModule.exports).to.be.eq(dynamicModule.providers);
         expect(dynamicModule.providers).to.be.have.length(1);
 
-        const provider = dynamicModule.providers[0] as FactoryProvider;
+        const provider = dynamicModule.providers![0] as FactoryProvider;
         expect(provider.provide).to.be.eql(getGCPubSubClientToken('test'));
         expect(provider.inject).to.be.deep.eq([]);
         expect(provider.useFactory).to.be.an.instanceOf(Function);
