@@ -17,8 +17,10 @@ export interface GCPubSubRegisterClientOptions {
   config: GCPubSubClientOptions;
 }
 
-export interface GCPubSubRegisterClientAsyncOption
-  extends Pick<ModuleMetadata, 'imports'> {
+export interface GCPubSubRegisterClientAsyncOption extends Pick<
+  ModuleMetadata,
+  'imports'
+> {
   name: string;
   useFactory?: (
     ...args: any[]

@@ -338,7 +338,7 @@ describe('GCPubSubServer', () => {
         modAck: () => {},
         nack: sinon.stub(),
         data,
-      } as unknown as Message);
+      }) as unknown as Message;
 
     const listen = async (noAck: boolean, handler: sinon.SinonStub) => {
       server = getInstance({ noAck, ackAfterResponse: false });
