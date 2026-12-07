@@ -125,7 +125,9 @@ export class GCPubSubClient extends ClientProxy<GCPubSubEvents> {
     await flushTopic(this.topic);
     if (this.autoDeleteSubscriptionOnShutdown) {
       try {
-        await this.replySubscription.delete();
+        // Without a reply subscription (never connected) this throws, and the
+        // catch hands the null to closeSubscription(), which skips it
+        await this.replySubscription!.delete();
       } catch {
         await closeSubscription(this.replySubscription);
       }
@@ -133,7 +135,8 @@ export class GCPubSubClient extends ClientProxy<GCPubSubEvents> {
       await closeSubscription(this.replySubscription);
     }
     if (this.autoDeleteReplyTopicOnShutdown && this.client) {
-      const replyTopic = this.client.topic(this.replyTopicName);
+      // replyTopic is a required option
+      const replyTopic = this.client.topic(this.replyTopicName!);
       if (replyTopic) {
         await replyTopic.delete();
       }
@@ -259,7 +262,8 @@ export class GCPubSubClient extends ClientProxy<GCPubSubEvents> {
   protected publish(
     partialPacket: ReadPacket,
     callback: (packet: WritePacket) => void,
-  ) {
+    // @ts-expect-error -- the catch branch returns no teardown; RxJS accepts that
+  ): () => void {
     try {
       const packet = this.assignPacketId(partialPacket);
       this.routingMap.set(packet.id, callback);

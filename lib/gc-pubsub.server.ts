@@ -54,7 +54,8 @@ export class GCPubSubServer
   protected readonly replyTopics: Set<string>;
   protected readonly init: boolean;
   protected readonly checkExistence: boolean;
-  protected readonly createSubscriptionOptions: CreateSubscriptionOptions;
+  protected readonly createSubscriptionOptions:
+    CreateSubscriptionOptions | undefined;
   protected readonly ackAfterResponse: boolean;
   protected readonly parser: IGCPubSubParser;
   protected pendingEventListeners: Array<{
@@ -123,7 +124,8 @@ export class GCPubSubServer
       await this.createIfNotExists(
         this.subscription.create.bind(
           this.subscription,
-          this.createSubscriptionOptions,
+          // create() takes its options as optional
+          this.createSubscriptionOptions as CreateSubscriptionOptions,
         ) as () => Promise<CreateSubscriptionResponse>,
       );
     } else if (this.checkExistence) {
@@ -136,7 +138,8 @@ export class GCPubSubServer
     }
 
     this.pendingEventListeners.forEach(({ event, callback }) => {
-      this.subscription.on(event, callback as any);
+      // assigned above, before any listener is attached
+      this.subscription!.on(event, callback as any);
     });
     this.pendingEventListeners = [];
 
@@ -165,7 +168,8 @@ export class GCPubSubServer
 
     await Promise.all(
       Array.from(this.replyTopics.values()).map((replyTopic) => {
-        return flushTopic(this.client.topic(replyTopic));
+        // replyTopics only fills once listen() has created the client
+        return flushTopic(this.client!.topic(replyTopic));
       }),
     );
 
@@ -272,7 +276,7 @@ export class GCPubSubServer
     id: string,
     attributes?: Record<string, string>,
   ): Promise<void> {
-    Object.assign(message, { id });
+    Object.assign(message as object, { id });
 
     const outgoingResponse = await this.serializer.serialize(
       message as OutgoingResponse,
@@ -287,7 +291,8 @@ export class GCPubSubServer
     this.replyTopics.add(replyTo);
 
     try {
-      await this.client.topic(replyTo, this.publisherConfig).publishMessage({
+      // replies are only sent for messages received after listen()
+      await this.client!.topic(replyTo, this.publisherConfig).publishMessage({
         data: outgoingResponse.data,
         attributes: {
           id,

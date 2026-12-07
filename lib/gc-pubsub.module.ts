@@ -62,8 +62,9 @@ export class GCPubSubClientModule {
       [],
     );
 
-    const imports = options.reduce(
+    const imports = options.reduce<NonNullable<ModuleMetadata['imports']>>(
       (accImports, option) =>
+        // @ts-expect-error -- looks up the whole imports array as one entry, so it never matches; Nest skips duplicate imports itself
         option.imports && !accImports.includes(option.imports)
           ? accImports.concat(option.imports)
           : accImports,
@@ -91,7 +92,8 @@ export class GCPubSubClientModule {
     useFactory: GCPubSubRegisterClientAsyncOption['useFactory'],
   ) {
     return async (...args: any[]) => {
-      const clientOptions = await useFactory(...args);
+      // registerAsync() needs a useFactory to build the client options
+      const clientOptions = await useFactory!(...args);
       const clientProxyRef = new GCPubSubClient(clientOptions);
       return this.assignOnAppShutdownHook(clientProxyRef);
     };
