@@ -412,27 +412,52 @@ describe('GCPubSubServer', () => {
     });
 
     it('should log warn and not reject when reply topic is not found (NOT_FOUND)', async () => {
+      const logWarn = sandbox.stub(server['logger'], 'warn');
+      const logError = sandbox.stub(server['logger'], 'error');
       const notFoundError = Object.assign(new Error('Topic not found'), {
         code: 5,
       });
       topicMock.publishMessage = sandbox.stub().rejects(notFoundError);
 
       await server.sendMessage({ test: true }, 'missing-topic', '1');
+
+      expect(
+        logWarn.calledOnceWithExactly(
+          'Reply topic missing-topic not found; skipping reply for id 1',
+        ),
+      ).to.be.true;
+      expect(logError.called).to.be.false;
     });
 
     it('should log error and not reject for generic publish errors', async () => {
+      const logWarn = sandbox.stub(server['logger'], 'warn');
+      const logError = sandbox.stub(server['logger'], 'error');
       const unavailableError = Object.assign(new Error('UNAVAILABLE'), {
         code: 14,
       });
       topicMock.publishMessage = sandbox.stub().rejects(unavailableError);
 
       await server.sendMessage({ test: true }, 'reply-topic', '2');
+
+      expect(
+        logError.calledOnceWithExactly(
+          'Failed to publish reply to reply-topic for id 2: UNAVAILABLE',
+        ),
+      ).to.be.true;
+      expect(logWarn.called).to.be.false;
     });
 
     it('should log error and not reject when error has no code', async () => {
+      const logError = sandbox.stub(server['logger'], 'error');
       topicMock.publishMessage = sandbox.stub().rejects(new Error('boom'));
 
       await server.sendMessage({ test: true }, 'reply-topic', '3');
+
+      expect(
+        logError.calledOnceWithExactly(
+          'Failed to publish reply to reply-topic for id 3: boom',
+        ),
+      ).to.be.true;
     });
   });
 
