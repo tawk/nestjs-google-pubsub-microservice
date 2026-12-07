@@ -6,5 +6,10 @@
     "types": ["node"]
   },
   "include": ["lib/**/*.ts"],
-  "exclude": ["node_modules", "dist", "lib/**/*.spec.ts"]
+  "exclude": [
+    "node_modules",
+    "dist",
+    "lib/**/*.spec.ts",
+    "lib/gc-pubsub.timeout.controller.ts"
+  ]
 }
