@@ -292,7 +292,12 @@ export class GCPubSubClient extends ClientProxy<GCPubSubEvents> {
               attributes: attributes,
             })
             .catch((err) => {
-              if (this.autoResume && serializedPacket.orderingKey) {
+              // After close() there is no topic left to resume publishing on
+              if (
+                this.autoResume &&
+                serializedPacket.orderingKey &&
+                this.topic
+              ) {
                 this.topic.resumePublishing(serializedPacket.orderingKey);
               }
               callback({ err });

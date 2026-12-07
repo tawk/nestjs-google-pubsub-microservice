@@ -400,6 +400,32 @@ describe('GCPubSubClient', () => {
       });
     });
 
+    it('should report the error without resuming when the publish fails after close', (done) => {
+      const publishError = new Error('publish failed');
+      let failPublish: (err: Error) => void = () => {};
+      topicMock.publishMessage = sinon.stub().returns(
+        new Promise((_resolve, reject) => {
+          failPublish = reject;
+        }),
+      );
+      const message = {
+        data: new GCPubSubMessageBuilder('data').setOrderingKey('asdf').build(),
+        pattern: 'test',
+      };
+
+      client['publish'](message, (packet) => {
+        expect(packet.err).to.equal(publishError);
+        expect(topicMock.resumePublishing.called).to.be.false;
+        done();
+      });
+
+      setImmediate(() => {
+        expect(topicMock.publishMessage.calledOnce).to.be.true;
+        client['topic'] = null;
+        failPublish(publishError);
+      });
+    });
+
     it('should send message to a proper topic', (done) => {
       topicMock.publishMessage = sinon.stub().callsFake(async () => {
         const message = topicMock.publishMessage.getCall(0).args[0];
