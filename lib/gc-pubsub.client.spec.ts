@@ -19,10 +19,9 @@ describe('GCPubSubClient', () => {
 
   beforeEach(() => {
     sandbox = sinon.createSandbox();
-    Object.defineProperty(global, 'performance', {
-      writable: true,
+    clock = sandbox.useFakeTimers({
+      toFake: ['Date', 'setTimeout', 'clearTimeout'],
     });
-    clock = sandbox.useFakeTimers();
   });
 
   afterEach(() => {
@@ -40,7 +39,9 @@ describe('GCPubSubClient', () => {
           try {
             client['client'] = null;
             await client.connect();
-          } catch {}
+          } catch {
+            // only the calls connect() makes are under test here
+          }
         });
 
         it('should call "createClient" once', async () => {
@@ -249,7 +250,9 @@ describe('GCPubSubClient', () => {
           try {
             client['client'] = null;
             await client.connect();
-          } catch {}
+          } catch {
+            // only the calls connect() makes are under test here
+          }
         });
 
         it('should call "createClient" once', () => {
@@ -294,7 +297,9 @@ describe('GCPubSubClient', () => {
         try {
           client['client'] = pubsub;
           await client.connect();
-        } catch {}
+        } catch {
+          // only the calls connect() makes are under test here
+        }
       });
 
       it('should not call "createClient"', async () => {
@@ -364,7 +369,6 @@ describe('GCPubSubClient', () => {
         );
         done();
       });
-      // eslint-disable-next-line @typescript-eslint/no-empty-function
       client['publish'](msg, () => {});
     });
 
@@ -409,7 +413,6 @@ describe('GCPubSubClient', () => {
         done();
       });
 
-      // eslint-disable-next-line @typescript-eslint/no-empty-function
       client['publish'](msg, (): any => {});
     });
 

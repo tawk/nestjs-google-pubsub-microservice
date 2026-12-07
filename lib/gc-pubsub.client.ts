@@ -1,3 +1,4 @@
+/// <reference types="node" preserve="true" />
 import {
   ClientConfig,
   CreateSubscriptionOptions,
@@ -115,6 +116,7 @@ export class GCPubSubClient extends ClientProxy<GCPubSubEvents> {
     this.parser = options.parser ?? new GCPubSubParser();
   }
 
+  // eslint-disable-next-line class-methods-use-this -- overridable by subclasses
   public getRequestPattern(pattern: string): string {
     return pattern;
   }
@@ -348,6 +350,7 @@ export class GCPubSubClient extends ClientProxy<GCPubSubEvents> {
     return true;
   }
 
+  // eslint-disable-next-line class-methods-use-this -- public instance API
   public async createIfNotExists(create: () => Promise<any>) {
     try {
       await create();

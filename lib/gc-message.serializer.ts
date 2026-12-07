@@ -8,6 +8,7 @@ import { GCPubSubMessage, GCPubSubMessageBuilder } from './gc-message.builder';
 export class GCPubSubMessageSerializer
   implements Serializer<ReadPacket, GCPubSubMessage>
 {
+  // eslint-disable-next-line class-methods-use-this -- implements Serializer
   serialize(packet: ReadPacket<any> | any): GCPubSubMessage<any, any> {
     let message: GCPubSubMessage;
 
@@ -27,6 +28,7 @@ export class GCPubSubMessageSerializer
 export class GCPubSubResponseSerializer
   implements Serializer<OutgoingResponse, GCPubSubMessage>
 {
+  // eslint-disable-next-line class-methods-use-this -- implements Serializer
   serialize(value: OutgoingResponse): GCPubSubMessage<any, any> {
     const message = new GCPubSubMessageBuilder(value).build();
 

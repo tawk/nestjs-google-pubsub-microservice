@@ -33,7 +33,7 @@ export class GCPubSubController implements OnApplicationShutdown {
     });
   }
 
-  onApplicationShutdown(signal?: string) {
+  onApplicationShutdown() {
     return this.client.close();
   }
 
@@ -67,21 +67,25 @@ export class GCPubSubController implements OnApplicationShutdown {
       .reduce(async (a, b) => (await a) && b);
   }
 
+  // eslint-disable-next-line class-methods-use-this -- Nest message handler
   @MessagePattern({ cmd: 'sum' })
   sum(data: number[]): number {
     return (data || []).reduce((a, b) => a + b);
   }
 
+  // eslint-disable-next-line class-methods-use-this -- Nest message handler
   @MessagePattern({ cmd: 'asyncSum' })
   async asyncSum(data: number[]): Promise<number> {
     return (data || []).reduce((a, b) => a + b);
   }
 
+  // eslint-disable-next-line class-methods-use-this -- Nest message handler
   @MessagePattern({ cmd: 'streamSum' })
   streamSum(data: number[]): Observable<number> {
     return of((data || []).reduce((a, b) => a + b));
   }
 
+  // eslint-disable-next-line class-methods-use-this -- Nest message handler
   @MessagePattern({ cmd: 'streaming' })
   streaming(data: number[]): Observable<number> {
     return from(data);
@@ -95,6 +99,7 @@ export class GCPubSubController implements OnApplicationShutdown {
     );
   }
 
+  // eslint-disable-next-line class-methods-use-this -- Nest event handler
   @EventPattern('notification')
   eventHandler(data: { notification: boolean; id: string }) {
     GCPubSubController.IS_NOTIFIED = data.notification;

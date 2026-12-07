@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-empty-function */
 import { expect } from 'chai';
 import * as sinon from 'sinon';
 import { GCPubSubServer } from './gc-pubsub.server';
@@ -7,7 +6,6 @@ import { BaseRpcContext } from '@nestjs/microservices/ctx-host/base-rpc.context'
 import { ALREADY_EXISTS } from './gc-pubsub.constants';
 import { GCPubSubServerOptions } from './gc-pubsub.interface';
 import { CreateSubscriptionOptions, Message } from '@google-cloud/pubsub';
-import Sinon = require('sinon');
 
 describe('GCPubSubServer', () => {
   let server: GCPubSubServer;
@@ -270,7 +268,7 @@ describe('GCPubSubServer', () => {
           },
         }),
       ).to.be.true;
-      expect((timeoutMessageOptions.ack as Sinon.SinonStub).calledOnce).to.be
+      expect((timeoutMessageOptions.ack as sinon.SinonStub).calledOnce).to.be
         .true;
     });
 
@@ -293,7 +291,7 @@ describe('GCPubSubServer', () => {
       });
       await server.handleMessage(messageOptions);
       expect(handler.calledOnce).to.be.true;
-      expect((messageOptions.ack as Sinon.SinonStub).calledOnce);
+      expect((messageOptions.ack as sinon.SinonStub).calledOnce);
     });
 
     it('should log and drop a message whose data cannot be parsed', async () => {

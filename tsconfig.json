@@ -1,19 +1,20 @@
 {
   "compilerOptions": {
-    "module": "commonjs",
+    "target": "es2017",
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
     "declaration": true,
-    "strict": true,
+    "sourceMap": true,
     "removeComments": true,
-    "noLib": false,
+    "strict": true,
+    "strictNullChecks": false,
+    "isolatedModules": true,
     "emitDecoratorMetadata": true,
     "experimentalDecorators": true,
-    "target": "es2017",
-    "sourceMap": true,
-    "outDir": "./dist",
-    "rootDir": "./lib",
+    "esModuleInterop": true,
     "skipLibCheck": true,
-    "strictNullChecks": false
+    "types": ["node", "jest"]
   },
-  "include": ["lib/**/*"],
-  "exclude": ["node_modules"]
+  "include": ["lib/**/*.ts", "*.ts"],
+  "exclude": ["node_modules", "dist"]
 }

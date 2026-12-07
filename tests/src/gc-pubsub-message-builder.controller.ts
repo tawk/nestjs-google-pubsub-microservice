@@ -6,8 +6,7 @@ import {
   GCPubSubMessageBuilder,
 } from '../../lib';
 import { Ctx, MessagePattern, Payload } from '@nestjs/microservices';
-import { catchError, lastValueFrom, take } from 'rxjs';
-import { error } from 'console';
+import { catchError, lastValueFrom } from 'rxjs';
 
 @Controller()
 export class GCPubSubMessageBuilderController {
@@ -96,14 +95,13 @@ export class GCPubSubMessageBuilderController {
       );
   }
 
+  // eslint-disable-next-line class-methods-use-this -- Nest message handler
   @MessagePattern({ cmd: 'data' })
-  returnData(
-    @Payload() data: { data: string },
-    @Ctx() context: GCPubSubContext,
-  ) {
+  returnData(@Payload() data: { data: string }) {
     return data.data;
   }
 
+  // eslint-disable-next-line class-methods-use-this -- Nest message handler
   @MessagePattern({ cmd: 'attributes' })
   returnAttributes(
     @Payload() data: { data: string },
@@ -113,6 +111,7 @@ export class GCPubSubMessageBuilderController {
     return attributes;
   }
 
+  // eslint-disable-next-line class-methods-use-this -- Nest message handler
   @MessagePattern({ cmd: 'ordering-key' })
   returnOrderingKey(
     @Payload() data: { data: string },
@@ -121,6 +120,7 @@ export class GCPubSubMessageBuilderController {
     return context.getMessage().orderingKey;
   }
 
+  // eslint-disable-next-line class-methods-use-this -- Nest message handler
   @MessagePattern({ cmd: 'multiple-service' })
   multipleServiceTest(
     @Payload() data: { clientOneId: string; clientTwoId },
@@ -135,11 +135,9 @@ export class GCPubSubMessageBuilderController {
     };
   }
 
+  // eslint-disable-next-line class-methods-use-this -- Nest message handler
   @MessagePattern({ cmd: 'timeout' })
-  timeoutService(
-    @Payload() data: { clientOneId: string; clientTwoId },
-    @Ctx() context: GCPubSubContext,
-  ) {
+  timeoutService() {
     return true;
   }
 }

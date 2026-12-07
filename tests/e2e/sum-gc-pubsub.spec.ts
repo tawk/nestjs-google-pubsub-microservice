@@ -1,7 +1,7 @@
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { expect } from 'chai';
-import * as request from 'supertest';
+import request from 'supertest';
 import { GCPubSubServer } from '../../lib';
 import { GCPubSubController } from '../src/gc-pubsub.controller';
 

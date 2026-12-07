@@ -84,18 +84,18 @@ describe('GCPubSubServer reply publishing error handling', () => {
       replySubscription.close(() => resolve()),
     );
     await pubServer.close();
-    try {
-      await pubsub.subscription(validReplySubName).delete();
-    } catch {}
-    try {
-      await pubsub.subscription(requestSubName).delete();
-    } catch {}
-    try {
-      await pubsub.topic(validReplyTopicName).delete();
-    } catch {}
-    try {
-      await pubsub.topic(requestTopicName).delete();
-    } catch {}
+    for (const resource of [
+      pubsub.subscription(validReplySubName),
+      pubsub.subscription(requestSubName),
+      pubsub.topic(validReplyTopicName),
+      pubsub.topic(requestTopicName),
+    ]) {
+      try {
+        await resource.delete();
+      } catch {
+        // cleanup is best effort: the resource may already be gone
+      }
+    }
     await pubsub.close();
   });
 

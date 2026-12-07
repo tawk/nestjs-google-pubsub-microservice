@@ -3,21 +3,23 @@ import { GCPubSubClientTimeoutInterceptor } from './gc-pubsub.timeout.decorator'
 
 @Controller()
 export class GCPubSubTimeoutController {
+  // eslint-disable-next-line class-methods-use-this -- Nest route handler
   @GCPubSubClientTimeoutInterceptor(400)
   @Get()
   async sucess() {
-    await this.wait(100);
+    await GCPubSubTimeoutController.wait(100);
     return true;
   }
 
+  // eslint-disable-next-line class-methods-use-this -- Nest route handler
   @GCPubSubClientTimeoutInterceptor(800)
   @Get('/fail')
   async fail() {
-    await this.wait(2000);
+    await GCPubSubTimeoutController.wait(2000);
     return true;
   }
 
-  private wait(time: number) {
+  private static wait(time: number) {
     return new Promise((resolve) => {
       setTimeout(resolve, time);
     });

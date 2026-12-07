@@ -180,7 +180,7 @@ export class GCPubSubServer
     let rawMessage;
     try {
       rawMessage = await this.parser.parse(message);
-    } catch (error: any) {
+    } catch {
       this.logger.error(
         `Unsupported message data format for message '${message.id}'`,
       );
@@ -258,7 +258,9 @@ export class GCPubSubServer
 
     const publish = <T>(data: T) =>
       this.sendMessage(data, attributes._replyTo, correlationId, attributes);
-    response$ && this.send(response$, publish);
+    if (response$) {
+      this.send(response$, publish);
+    }
     if (this.ackAfterResponse) {
       message.ack();
     }
@@ -318,6 +320,7 @@ export class GCPubSubServer
     this.serializer = options?.serializer ?? new GCPubSubResponseSerializer();
   }
 
+  // eslint-disable-next-line class-methods-use-this -- public instance API
   public async createIfNotExists(create: () => Promise<any>) {
     try {
       await create();
