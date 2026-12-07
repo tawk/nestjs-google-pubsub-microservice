@@ -30,15 +30,27 @@ async function ensureSubscription(
   }
 }
 
+async function waitFor(condition: () => boolean, failure: string) {
+  const deadline = Date.now() + 5000;
+  while (Date.now() < deadline) {
+    if (condition()) return;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+
+  expect.fail(failure);
+}
+
 describe('GCPubSubServer reply publishing error handling', () => {
   let pubServer: GCPubSubServer;
   let pubsub: PubSub;
   let replySubscription: Subscription;
   let receivedReplies: Array<{ id: string }>;
+  let warnings: string[];
 
   beforeEach(async () => {
     pubsub = new PubSub({ apiEndpoint, projectId });
     receivedReplies = [];
+    warnings = [];
 
     await ensureTopic(pubsub, validReplyTopicName);
     await ensureSubscription(pubsub, validReplyTopicName, validReplySubName);
@@ -60,10 +72,11 @@ describe('GCPubSubServer reply publishing error handling', () => {
     (pubServer as any).messageHandlers = new Map([
       ['echo', async () => ({ ok: true })],
     ]);
+    (pubServer as any).logger.warn = (message: string) => {
+      warnings.push(message);
+    };
 
-    await new Promise<void>((resolve, reject) => {
-      pubServer.listen((err?: unknown) => (err ? reject(err) : resolve()));
-    });
+    await pubServer.listen(() => {});
   });
 
   afterEach(async () => {
@@ -87,16 +100,22 @@ describe('GCPubSubServer reply publishing error handling', () => {
   });
 
   it('survives a missing reply topic and still serves subsequent valid requests', async () => {
+    const missingReplyTopic = `definitely-does-not-exist-${Date.now()}`;
+    const missingTopicWarning = `Reply topic ${missingReplyTopic} not found; skipping reply for id bad-1`;
+
     await pubsub.topic(requestTopicName).publishMessage({
       data: Buffer.from(JSON.stringify({ payload: 'first' })),
       attributes: {
         _id: 'bad-1',
         _pattern: 'echo',
-        _replyTo: `definitely-does-not-exist-${Date.now()}`,
+        _replyTo: missingReplyTopic,
       },
     });
 
-    await new Promise((resolve) => setTimeout(resolve, 500));
+    await waitFor(
+      () => warnings.includes(missingTopicWarning),
+      'The reply for bad-1 was not reported as failed within timeout',
+    );
 
     await pubsub.topic(requestTopicName).publishMessage({
       data: Buffer.from(JSON.stringify({ payload: 'second' })),
@@ -107,12 +126,9 @@ describe('GCPubSubServer reply publishing error handling', () => {
       },
     });
 
-    const deadline = Date.now() + 5000;
-    while (Date.now() < deadline) {
-      if (receivedReplies.some((r) => r.id === 'good-1')) return;
-      await new Promise((resolve) => setTimeout(resolve, 100));
-    }
-
-    expect.fail('Did not receive reply for good-1 within timeout');
+    await waitFor(
+      () => receivedReplies.some((r) => r.id === 'good-1'),
+      'Did not receive reply for good-1 within timeout',
+    );
   }, 15000);
 });
