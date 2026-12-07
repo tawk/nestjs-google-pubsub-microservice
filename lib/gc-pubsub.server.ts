@@ -3,11 +3,11 @@ import {
   CreateSubscriptionOptions,
   CreateSubscriptionResponse,
   Message,
+  PublishOptions,
   PubSub,
+  SubscriberOptions,
   Subscription,
 } from '@google-cloud/pubsub';
-import { PublishOptions } from '@google-cloud/pubsub/build/src/publisher';
-import { SubscriberOptions } from '@google-cloud/pubsub/build/src/subscriber';
 import { Observable } from 'rxjs';
 import {
   CustomTransportStrategy,
@@ -141,14 +141,20 @@ export class GCPubSubServer
 
     this.subscription
       .on('message', async (message: Message) => {
-        await this.handleMessage(message);
-        if (this.noAck) {
-          message.ack();
+        try {
+          await this.handleMessage(message);
+          if (this.noAck) {
+            message.ack();
+          }
+        } catch (err: any) {
+          if (this.noAck) {
+            message.nack();
+          }
+
+          this.logger.error(err);
         }
       })
-      .on('error', (err: any) => {
-        this.logger.error(err);
-      });
+      .on('error', (err: any) => this.logger.error(err));
 
     callback();
   }
@@ -170,7 +176,15 @@ export class GCPubSubServer
 
   public async handleMessage(message: Message) {
     const { attributes, publishTime } = message;
-    const rawMessage = await this.parser.parse(message);
+    let rawMessage;
+    try {
+      rawMessage = await this.parser.parse(message);
+    } catch (error: any) {
+      this.logger.error(
+        `Unsupported message data format for message '${message.id}'`,
+      );
+      return;
+    }
     const now = new Date();
 
     const packet = (await this.deserializer.deserialize(
