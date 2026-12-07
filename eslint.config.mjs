@@ -45,6 +45,7 @@ export default defineConfig([
       'import-x/resolver-next': [
         createTypeScriptImportResolver({
           project: ['./tsconfig.json', './tests/tsconfig.json'],
+          noWarnOnMultipleProjects: true,
           alwaysTryTypes: true,
         }),
         createNodeResolver(),
