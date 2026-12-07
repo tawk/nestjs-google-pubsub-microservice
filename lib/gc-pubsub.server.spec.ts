@@ -20,6 +20,15 @@ describe('GCPubSubServer', () => {
   const objectToMap = (obj: any) =>
     new Map(Object.keys(obj).map((key) => [key, obj[key]]) as any);
 
+  const simulateMessageEvent = async (message: Message) => {
+    const onCall = subscriptionMock.on
+      .getCalls()
+      .find((call: sinon.SinonSpyCall) => call.args[0] === 'message');
+
+    expect(onCall, 'No message handler registered').to.exist;
+    await onCall.args[1](message);
+  };
+
   afterEach(() => {
     sandbox.restore();
   });
@@ -286,6 +295,124 @@ describe('GCPubSubServer', () => {
       expect(handler.calledOnce).to.be.true;
       expect((messageOptions.ack as Sinon.SinonStub).calledOnce);
     });
+
+    it('should log and drop a message whose data cannot be parsed', async () => {
+      const logError = sandbox.stub(server['logger'], 'error');
+      const handler = sinon.spy();
+      (server as any).messageHandlers = objectToMap({
+        [messageOptions.attributes._pattern]: handler as any,
+      });
+
+      await server.handleMessage({
+        ...messageOptions,
+        data: Buffer.from('text'),
+      } as Message);
+
+      expect(
+        logError.calledOnceWithExactly(
+          `Unsupported message data format for message '${messageOptions.id}'`,
+        ),
+      ).to.be.true;
+      expect(handler.called).to.be.false;
+      expect(topicMock.publishMessage.called).to.be.false;
+    });
+  });
+
+  describe('message acknowledgment behavior', () => {
+    const handlerError = new Error('Handler failed');
+
+    const createMessage = (
+      data = Buffer.from(JSON.stringify({ data: 'tests' })),
+    ): Message =>
+      ({
+        ackId: 'id',
+        publishTime: new Date(),
+        attributes: {
+          _replyTo: 'replyTo',
+          _id: '3',
+          _pattern: 'test',
+          _clientId: '4',
+        },
+        id: 'id',
+        received: 0,
+        deliveryAttempt: 1,
+        ack: sinon.stub(),
+        modAck: () => {},
+        nack: sinon.stub(),
+        data,
+      } as unknown as Message);
+
+    const listen = async (noAck: boolean, handler: sinon.SinonStub) => {
+      server = getInstance({ noAck, ackAfterResponse: false });
+      await server.listen(() => {});
+      (server as any).messageHandlers = objectToMap({ test: handler });
+      return sandbox.stub(server['logger'], 'error');
+    };
+
+    it('should ack the message when noAck is true and handling succeeds', async () => {
+      await listen(true, sinon.stub().resolves('ok'));
+      const message = createMessage();
+
+      await simulateMessageEvent(message);
+
+      expect((message.ack as sinon.SinonStub).calledOnce).to.be.true;
+      expect((message.nack as sinon.SinonStub).called).to.be.false;
+    });
+
+    it('should nack the message and log the error when noAck is true and handling fails', async () => {
+      const logError = await listen(true, sinon.stub().rejects(handlerError));
+      const message = createMessage();
+
+      await simulateMessageEvent(message);
+
+      expect((message.nack as sinon.SinonStub).calledOnce).to.be.true;
+      expect((message.ack as sinon.SinonStub).called).to.be.false;
+      expect(logError.calledOnceWithExactly(handlerError)).to.be.true;
+    });
+
+    it('should not ack the message when noAck is false and handling succeeds', async () => {
+      await listen(false, sinon.stub().resolves('ok'));
+      const message = createMessage();
+
+      await simulateMessageEvent(message);
+
+      expect((message.ack as sinon.SinonStub).called).to.be.false;
+      expect((message.nack as sinon.SinonStub).called).to.be.false;
+    });
+
+    it('should not nack the message but log the error when noAck is false and handling fails', async () => {
+      const logError = await listen(false, sinon.stub().rejects(handlerError));
+      const message = createMessage();
+
+      await simulateMessageEvent(message);
+
+      expect((message.nack as sinon.SinonStub).called).to.be.false;
+      expect(logError.calledOnceWithExactly(handlerError)).to.be.true;
+    });
+
+    it('should ack an unreadable message once when noAck is true', async () => {
+      const handler = sinon.stub().resolves('ok');
+      await listen(true, handler);
+      const message = createMessage(Buffer.from('text'));
+
+      await simulateMessageEvent(message);
+
+      expect((message.ack as sinon.SinonStub).calledOnce).to.be.true;
+      expect((message.nack as sinon.SinonStub).called).to.be.false;
+      expect(handler.called).to.be.false;
+    });
+
+    it('should ack an unreadable message once when noAck is false', async () => {
+      const handler = sinon.stub().resolves('ok');
+      await listen(false, handler);
+      const message = createMessage(Buffer.from('text'));
+
+      await simulateMessageEvent(message);
+
+      expect((message.ack as sinon.SinonStub).calledOnce).to.be.true;
+      expect((message.nack as sinon.SinonStub).called).to.be.false;
+      expect(handler.called).to.be.false;
+    });
   });
 
   describe('sendMessage', () => {
@@ -307,6 +434,55 @@ describe('GCPubSubServer', () => {
             id: correlationId,
           },
         }),
+      ).to.be.true;
+    });
+
+    it('should log warn and not reject when reply topic is not found (NOT_FOUND)', async () => {
+      const logWarn = sandbox.stub(server['logger'], 'warn');
+      const logError = sandbox.stub(server['logger'], 'error');
+      const notFoundError = Object.assign(new Error('Topic not found'), {
+        code: 5,
+      });
+      topicMock.publishMessage = sandbox.stub().rejects(notFoundError);
+
+      await server.sendMessage({ test: true }, 'missing-topic', '1');
+
+      expect(
+        logWarn.calledOnceWithExactly(
+          'Reply topic missing-topic not found; skipping reply for id 1',
+        ),
+      ).to.be.true;
+      expect(logError.called).to.be.false;
+    });
+
+    it('should log error and not reject for generic publish errors', async () => {
+      const logWarn = sandbox.stub(server['logger'], 'warn');
+      const logError = sandbox.stub(server['logger'], 'error');
+      const unavailableError = Object.assign(new Error('UNAVAILABLE'), {
+        code: 14,
+      });
+      topicMock.publishMessage = sandbox.stub().rejects(unavailableError);
+
+      await server.sendMessage({ test: true }, 'reply-topic', '2');
+
+      expect(
+        logError.calledOnceWithExactly(
+          'Failed to publish reply to reply-topic for id 2: UNAVAILABLE',
+        ),
+      ).to.be.true;
+      expect(logWarn.called).to.be.false;
+    });
+
+    it('should log error and not reject when error has no code', async () => {
+      const logError = sandbox.stub(server['logger'], 'error');
+      topicMock.publishMessage = sandbox.stub().rejects(new Error('boom'));
+
+      await server.sendMessage({ test: true }, 'reply-topic', '3');
+
+      expect(
+        logError.calledOnceWithExactly(
+          'Failed to publish reply to reply-topic for id 3: boom',
+        ),
       ).to.be.true;
     });
   });

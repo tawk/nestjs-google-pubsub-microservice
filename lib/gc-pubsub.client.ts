@@ -3,12 +3,12 @@ import {
   CreateSubscriptionOptions,
   CreateSubscriptionResponse,
   Message,
+  PublishOptions,
   PubSub,
+  SubscriberOptions,
   Subscription,
   Topic,
 } from '@google-cloud/pubsub';
-import { PublishOptions } from '@google-cloud/pubsub/build/src/publisher';
-import { SubscriberOptions } from '@google-cloud/pubsub/build/src/subscriber';
 import { Logger, RequestTimeoutException } from '@nestjs/common';
 import {
   ClientProxy,

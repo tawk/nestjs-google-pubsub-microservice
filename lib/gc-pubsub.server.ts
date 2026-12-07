@@ -3,11 +3,11 @@ import {
   CreateSubscriptionOptions,
   CreateSubscriptionResponse,
   Message,
+  PublishOptions,
   PubSub,
+  SubscriberOptions,
   Subscription,
 } from '@google-cloud/pubsub';
-import { PublishOptions } from '@google-cloud/pubsub/build/src/publisher';
-import { SubscriberOptions } from '@google-cloud/pubsub/build/src/subscriber';
 import { Observable } from 'rxjs';
 import {
   CustomTransportStrategy,
@@ -31,6 +31,7 @@ import {
   GC_PUBSUB_DEFAULT_TOPIC,
   GC_PUBSUB_DEFAULT_CHECK_EXISTENCE,
   GC_PUBSUB_DEFAULT_ACK_AFTER_RESPONSE,
+  NOT_FOUND,
 } from './gc-pubsub.constants';
 import { GCPubSubContext } from './gc-pubsub.context';
 import { closePubSub, closeSubscription, flushTopic } from './gc-pubsub.utils';
@@ -141,14 +142,20 @@ export class GCPubSubServer
 
     this.subscription
       .on('message', async (message: Message) => {
-        await this.handleMessage(message);
-        if (this.noAck) {
-          message.ack();
+        try {
+          await this.handleMessage(message);
+          if (this.noAck) {
+            message.ack();
+          }
+        } catch (err: any) {
+          if (this.noAck) {
+            message.nack();
+          }
+
+          this.logger.error(err);
         }
       })
-      .on('error', (err: any) => {
-        this.logger.error(err);
-      });
+      .on('error', (err: any) => this.logger.error(err));
 
     callback();
   }
@@ -170,7 +177,16 @@ export class GCPubSubServer
 
   public async handleMessage(message: Message) {
     const { attributes, publishTime } = message;
-    const rawMessage = await this.parser.parse(message);
+    let rawMessage;
+    try {
+      rawMessage = await this.parser.parse(message);
+    } catch (error: any) {
+      this.logger.error(
+        `Unsupported message data format for message '${message.id}'`,
+      );
+      if (!this.noAck) message.ack();
+      return;
+    }
     const now = new Date();
 
     const packet = (await this.deserializer.deserialize(
@@ -268,18 +284,34 @@ export class GCPubSubServer
 
     this.replyTopics.add(replyTo);
 
-    await this.client.topic(replyTo, this.publisherConfig).publishMessage({
-      data: outgoingResponse.data,
-      attributes: {
-        id,
-        ...attributes,
-        ...(outgoingResponse.isDisposed ? { isDisposed: '1' } : {}),
-        ...(outgoingResponse.err
-          ? { err: JSON.stringify(outgoingResponse.err) }
-          : {}),
-        ...(outgoingResponse.status ? { status: outgoingResponse.status } : {}),
-      },
-    });
+    try {
+      await this.client.topic(replyTo, this.publisherConfig).publishMessage({
+        data: outgoingResponse.data,
+        attributes: {
+          id,
+          ...attributes,
+          ...(outgoingResponse.isDisposed ? { isDisposed: '1' } : {}),
+          ...(outgoingResponse.err
+            ? { err: JSON.stringify(outgoingResponse.err) }
+            : {}),
+          ...(outgoingResponse.status
+            ? { status: outgoingResponse.status }
+            : {}),
+        },
+      });
+    } catch (err: any) {
+      if (err?.code === NOT_FOUND) {
+        this.logger.warn(
+          `Reply topic ${replyTo} not found; skipping reply for id ${id}`,
+        );
+      } else {
+        this.logger.error(
+          `Failed to publish reply to ${replyTo} for id ${id}: ${
+            err?.message ?? err
+          }`,
+        );
+      }
+    }
   }
 
   protected initializeSerializer(options: GCPubSubServerOptions): void {
