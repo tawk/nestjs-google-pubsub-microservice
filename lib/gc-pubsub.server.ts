@@ -184,6 +184,7 @@ export class GCPubSubServer
       this.logger.error(
         `Unsupported message data format for message '${message.id}'`,
       );
+      if (!this.noAck) message.ack();
       return;
     }
     const now = new Date();

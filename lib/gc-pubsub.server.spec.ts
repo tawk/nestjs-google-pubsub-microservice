@@ -321,7 +321,9 @@ describe('GCPubSubServer', () => {
   describe('message acknowledgment behavior', () => {
     const handlerError = new Error('Handler failed');
 
-    const createMessage = (): Message =>
+    const createMessage = (
+      data = Buffer.from(JSON.stringify({ data: 'tests' })),
+    ): Message =>
       ({
         ackId: 'id',
         publishTime: new Date(),
@@ -337,7 +339,7 @@ describe('GCPubSubServer', () => {
         ack: sinon.stub(),
         modAck: () => {},
         nack: sinon.stub(),
-        data: Buffer.from(JSON.stringify({ data: 'tests' })),
+        data,
       } as unknown as Message);
 
     const listen = async (noAck: boolean, handler: sinon.SinonStub) => {
@@ -386,6 +388,30 @@ describe('GCPubSubServer', () => {
 
       expect((message.nack as sinon.SinonStub).called).to.be.false;
       expect(logError.calledOnceWithExactly(handlerError)).to.be.true;
+    });
+
+    it('should ack an unreadable message once when noAck is true', async () => {
+      const handler = sinon.stub().resolves('ok');
+      await listen(true, handler);
+      const message = createMessage(Buffer.from('text'));
+
+      await simulateMessageEvent(message);
+
+      expect((message.ack as sinon.SinonStub).calledOnce).to.be.true;
+      expect((message.nack as sinon.SinonStub).called).to.be.false;
+      expect(handler.called).to.be.false;
+    });
+
+    it('should ack an unreadable message once when noAck is false', async () => {
+      const handler = sinon.stub().resolves('ok');
+      await listen(false, handler);
+      const message = createMessage(Buffer.from('text'));
+
+      await simulateMessageEvent(message);
+
+      expect((message.ack as sinon.SinonStub).calledOnce).to.be.true;
+      expect((message.nack as sinon.SinonStub).called).to.be.false;
+      expect(handler.called).to.be.false;
     });
   });
 
